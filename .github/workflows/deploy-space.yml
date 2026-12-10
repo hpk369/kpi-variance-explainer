@@ -1,0 +1,25 @@
+# Deploys the Hugging Face Space whenever the code it runs changes on main, after the tests pass.
+# Needs the repo secret HF_DEPLOY_TOKEN: a Hugging Face token with write access to the Space.
+name: deploy-space
+on:
+  push:
+    branches: [main]
+    paths: ["space/**", "agent/**", "common/**", "config/**", "knowledge/**", "rag/chunking.py", "rag/retrieval_tests.py", "scripts/deploy_space.sh"]
+  workflow_dispatch:
+concurrency: deploy-space
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt huggingface_hub
+      - run: python -m pytest -q tests
+      - name: Upload to the Space
+        env:
+          HF_TOKEN: ${{ secrets.HF_DEPLOY_TOKEN }}
+        run: |
+          if [ -z "$HF_TOKEN" ]; then echo "::error::Add the HF_DEPLOY_TOKEN repo secret first"; exit 1; fi
+          bash scripts/deploy_space.sh Hpk369/northlake-cib-insights

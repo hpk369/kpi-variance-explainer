@@ -1,4 +1,4 @@
-"""Connection smoke test: SQL warehouse, LLM (+ tool call), embeddings, Vector Search endpoint.
+"""Connection smoke test: SQL warehouse, LLM (+ tool call), Hugging Face backup, embeddings, Vector Search endpoint.
 
 Run locally:  python space/smoke_test.py
 In the Space:  the "Run smoke test" button calls run_all().
@@ -38,6 +38,20 @@ def check_llm(kind: str):
     return f"{name} via {dbx.model_route(name)} → {tc[0].function.name}{tc[0].function.arguments} ({secs:.1f}s)"
 
 
+def check_hf_backup():
+    """The Hugging Face backup on its own (skipped if HF_TOKEN isn't set)."""
+    hf = dbx.hf_model(dbx._bare(config.model("llm_fallback")))
+    if not hf:
+        return "not configured (no HF_TOKEN, or no backup for this model)"
+    msg = [{"role": "user", "content": "What was Industrials revenue in 2026-Q3? Use the tool."}]
+    r, secs = dbx.timed(lambda: dbx._client("hf").chat.completions.create(model=hf, messages=msg, tools=TOOLS,
+                                                                           max_tokens=1000))
+    tc = r.choices[0].message.tool_calls
+    if not tc:
+        raise RuntimeError(f"{hf} answered without calling the tool")
+    return f"{hf} on Hugging Face → {tc[0].function.name}{tc[0].function.arguments} ({secs:.1f}s)"
+
+
 def check_embedding():
     name = config.model("embedding")
     v, secs = dbx.timed(dbx.embed, ["weighted pipeline"], model=name)
@@ -55,6 +69,7 @@ CHECKS = [
     ("SQL warehouse", check_sql),
     ("Agent LLM", lambda: check_llm("llm")),
     ("Backup LLM", lambda: check_llm("llm_fallback")),
+    ("Hugging Face backup", check_hf_backup),
     ("Embeddings", check_embedding),
     ("Vector Search", check_vector_search),
 ]

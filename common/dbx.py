@@ -1,4 +1,5 @@
-"""Thin Databricks client: SQL warehouse, model calls (Unity Gateway first, Serving second), Vector Search status."""
+"""Thin Databricks client: SQL warehouse, model calls (Unity Gateway first, Serving second, then a Hugging Face
+backup), Vector Search status."""
 from __future__ import annotations
 
 import time
@@ -14,6 +15,13 @@ ROUTES = {
     "serving": ("/serving-endpoints", "databricks-{}"),
 }
 _working_route: dict[str, str] = {}
+
+# Backup route: if Databricks refuses model calls (Free Edition quota, outage), the same open model is called on
+# Hugging Face Inference Providers. Only models listed in constants.yaml (hf_backup.models) have a backup, and
+# only when HF_TOKEN is set. Figures still come only from the governed SQL functions on Databricks.
+HF_LABEL = "Hugging Face backup"
+DBX_PAUSE_S = 300   # after Databricks refuses a model call, go straight to the backup for this long
+_dbx_paused_until = 0.0
 
 
 def _bare(name: str) -> str:
@@ -57,29 +65,61 @@ def sql(query: str, params: dict | None = None) -> list[dict]:
 def _client(route: str):
     from openai import OpenAI
 
+    if route == "hf":
+        return OpenAI(api_key=config.env("HF_TOKEN"), base_url=_hf()["base_url"], timeout=60, max_retries=1)
     path, _ = ROUTES[route]
     return OpenAI(api_key=config.env("DATABRICKS_TOKEN"), base_url=config.host() + path, timeout=60, max_retries=1)
 
 
+def _hf() -> dict:
+    return config.constants().get("hf_backup") or {}
+
+
+def hf_model(bare: str) -> str | None:
+    """The Hugging Face id of a model's backup, or None if it has none or HF_TOKEN isn't set."""
+    if not config.env("HF_TOKEN", required=False):
+        return None
+    return (_hf().get("models") or {}).get(bare)
+
+
 def _call(model: str, fn):
-    """Try the route that worked last time, then the others. Returns (result, route, full_model_name)."""
+    """Databricks first (the route that worked last time, then the other), then the Hugging Face backup.
+    Returns (result, route, full_model_name)."""
+    global _dbx_paused_until
     bare = _bare(model)
-    order = [_working_route[bare]] if bare in _working_route else []
-    order += [r for r in ROUTES if r not in order]
-    errors = []
-    for route in order:
-        full = ROUTES[route][1].format(bare)
-        for wait in RATE_LIMIT_WAITS + (None,):
+    backup = hf_model(bare)
+    errors: list[str] = []
+
+    def attempt(route: str, full: str, waits: tuple):
+        for wait in waits + (None,):
             try:
                 result = fn(_client(route), full)
                 _working_route[bare] = route
-                return result, route, full
+                return result
             except Exception as ex:
                 if wait is not None and _rate_limited(ex):   # quota per minute: wait, then same route again
                     time.sleep(wait)
                     continue
                 errors.append(f"{route}: {str(ex)[:120]}")
-                break
+                return None
+
+    if time.time() < _dbx_paused_until:   # set only when a model with a backup was refused by every Databricks route
+        errors.append("databricks: skipped, it refused model calls in the last few minutes")
+    else:
+        order = [_working_route[bare]] if _working_route.get(bare) in ROUTES else []
+        order += [r for r in ROUTES if r not in order]
+        for route in order:
+            full = ROUTES[route][1].format(bare)
+            # With a backup there's no point sitting out a per-minute rate limit: move on to it
+            result = attempt(route, full, () if backup else RATE_LIMIT_WAITS)
+            if result is not None:
+                return result, route, full
+        if backup:
+            _dbx_paused_until = time.time() + DBX_PAUSE_S
+    if backup:
+        result = attempt("hf", backup, RATE_LIMIT_WAITS)
+        if result is not None:
+            return result, "hf", backup
     raise RuntimeError(f"Model {bare} failed on every route. " + " | ".join(errors))
 
 
@@ -106,6 +146,11 @@ def embed(texts: list[str], model: str | None = None) -> list[list[float]]:
 
 def model_route(model: str) -> str | None:
     return _working_route.get(_bare(model))
+
+
+def model_label(model: str) -> str:
+    """How "Show your work" names a model: with "(Hugging Face backup)" when the backup answered."""
+    return f"{model} ({HF_LABEL})" if model_route(model) == "hf" else model
 
 
 # ---------- Vector Search ----------
