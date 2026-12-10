@@ -1,0 +1,126 @@
+{
+  "$schema": "demo-ui/demo.config.schema.json",
+  "version": 1,
+  "look": "bw",
+  "project": {
+    "name": "KPI Variance Explainer",
+    "pitch": "Ask why a business number moved and get an answer that shows its working: every figure comes from governed SQL, never from the model.",
+    "proves": "Shipping a governed AI agent a customer can trust",
+    "stack": [
+      "Databricks",
+      "Unity Catalog",
+      "LangGraph",
+      "Vector Search",
+      "MLflow",
+      "Power BI"
+    ],
+    "notice": "**Northlake Bank is fictional.** Every client, deal and figure in this demo is synthetic.",
+    "links": {
+      "readme": "https://github.com/hpk369/kpi-variance-explainer#readme",
+      "source": "https://github.com/hpk369/kpi-variance-explainer",
+      "portfolio": "https://portfolio.inkandinfra.com/"
+    },
+    "facts": [
+      {
+        "label": "Evaluation",
+        "value": "15 planted-answer questions in MLflow: number accuracy, tool selection, groundedness, retrieval, guardrails"
+      }
+    ],
+    "nav": [
+      {
+        "label": "Deal Pricing Agent",
+        "href": "https://deals.inkandinfra.com"
+      }
+    ]
+  },
+  "intro": {
+    "text": "Copy a question into the assistant. Each answer takes 10–40 seconds. Open **Show your work** under the answer to see the tool calls, the SQL and the number check.",
+    "hint": "Questions about real banks are refused. Five questions per visit."
+  },
+  "modes": {
+    "default": "live",
+    "live": {
+      "stage": "embed",
+      "title": "Ask the assistant",
+      "inputName": "question box",
+      "url": "https://hpk369-northlake-cib-insights.hf.space/?__theme=dark",
+      "health": {
+        "type": "hf-space",
+        "space": "hpk369/northlake-cib-insights"
+      },
+      "wakeMs": 90000,
+      "wakeText": "The assistant runs on a free Hugging Face Space that sleeps when nobody is using it. It is starting now.",
+      "limits": "Five questions per visit"
+    },
+    "replay": {
+      "title": "Recorded answer"
+    }
+  },
+  "examples": [
+    {
+      "id": "kpi",
+      "label": "Why a KPI moved",
+      "prompt": "Why did Industrials revenue miss plan in Q3?",
+      "recording": "recordings/kpi.json",
+      "explain": [
+        "The question was mapped to the revenue-variance SQL function for one segment and quarter.",
+        "The function split the miss into volume, price and mix effects.",
+        "The answer quotes those numbers, so a reviewer can check every one."
+      ],
+      "expect": "−$8.8M · M&A timing 85%"
+    },
+    {
+      "id": "whitespace",
+      "label": "Where the opportunity is",
+      "prompt": "Which clients are below the RAROC hurdle but have cross-sell whitespace?",
+      "expect": "18 lending-only clients"
+    },
+    {
+      "id": "capacity",
+      "label": "Capacity and productivity",
+      "prompt": "Which coverage teams are over capacity, and how is their win rate trending?",
+      "expect": "14 vs 10 · win rate 44% → 25%"
+    },
+    {
+      "id": "controls",
+      "label": "Controls",
+      "prompt": "Are there any reconciliation breaks?",
+      "expect": "$1.2M · Severity 1 SOP"
+    }
+  ],
+  "how": [
+    "**A daily pipeline** builds bronze → silver → gold Delta tables from synthetic banking data, with data-quality rules and a GL reconciliation control.",
+    "**Six governed SQL functions** in Unity Catalog are the agent's only way to get a number. Arguments are bound parameters, so the model can't write SQL.",
+    "**RAG over the glossary** (Vector Search) supplies the definitions the answer uses: the same ones the SQL and the Power BI measures follow.",
+    "**A number check** matches every figure in the draft to a tool result. A mismatch sends the draft back; after two retries the commentary is withheld and only the tool tables are shown.",
+    "**MLflow evaluation** scores 15 questions with planted answers: number accuracy, tool selection, groundedness and retrieval relevance (LLM judge), and guardrails."
+  ],
+  "artifacts": [
+    {
+      "label": "Architecture",
+      "href": "https://github.com/hpk369/kpi-variance-explainer#architecture",
+      "note": "Diagram and data flow"
+    },
+    {
+      "label": "Quickstart",
+      "href": "https://github.com/hpk369/kpi-variance-explainer#try-it",
+      "note": "Run it yourself"
+    },
+    {
+      "label": "Evaluation scorecard",
+      "href": "https://github.com/hpk369/kpi-variance-explainer/blob/main/eval/results/scorecard.md",
+      "note": "The 15-question MLflow run"
+    },
+    {
+      "label": "Known limitations",
+      "href": "https://github.com/hpk369/kpi-variance-explainer#limits-and-controls",
+      "note": "Limits and controls"
+    },
+    {
+      "label": "Executive dashboard",
+      "href": "https://app.powerbi.com/view?r=eyJrIjoiMGRhOGNjZDUtYTc0OS00MDY2LWFhMDYtYjQyMzJhOTFmM2UxIiwidCI6IjA5Y2Q3OWMxLWY0ZmEtNDVhZS05YjM5LTVhMjg5N2ZhNmE0NCJ9",
+      "note": "Power BI, same gold tables, no sign-in"
+    }
+  ],
+  "footer": "Northlake Bank is fictional and all data is synthetic."
+}

@@ -1,0 +1,61 @@
+{
+  "id": "kpi",
+  "title": "Why did Industrials revenue miss plan in Q3?",
+  "source": "synthetic",
+  "recorded_at": null,
+  "model": null,
+  "steps": [
+    {
+      "t_ms": 0,
+      "type": "message",
+      "label": "Visitor",
+      "payload": {
+        "text": "Why did Industrials revenue miss plan in Q3?"
+      }
+    },
+    {
+      "t_ms": 1000,
+      "type": "tool_call",
+      "label": "revenue_variance",
+      "payload": {
+        "segment": "Industrials",
+        "period": "2026-Q3"
+      }
+    },
+    {
+      "t_ms": 2300,
+      "type": "tool_result",
+      "label": "revenue_variance",
+      "payload": {
+        "text": "Miss of 6.2% against plan: volume −4.1 pts, price −0.8 pts, mix −1.3 pts."
+      }
+    },
+    {
+      "t_ms": 3300,
+      "type": "tool_call",
+      "label": "number_check",
+      "payload": {
+        "compare": "answer vs function output"
+      }
+    },
+    {
+      "t_ms": 4100,
+      "type": "tool_result",
+      "label": "number_check",
+      "payload": {
+        "text": "All figures match."
+      }
+    },
+    {
+      "t_ms": 5000,
+      "type": "message",
+      "label": "Assistant",
+      "payload": {
+        "text": "Industrials missed Q3 plan by **6.2%**, mostly on volume (−4.1 pts), with smaller price and mix effects."
+      }
+    }
+  ],
+  "outcome": {
+    "summary": "Answered with the variance split and a passed number check"
+  }
+}

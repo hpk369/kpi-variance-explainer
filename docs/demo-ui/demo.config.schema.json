@@ -1,0 +1,698 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "demo-ui/demo.config.schema.json",
+  "title": "demo-ui config",
+  "description": "Everything on a demo page comes from this file. See demo-ui/README.md.",
+  "type": "object",
+  "required": [
+    "project",
+    "modes"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "version": {
+      "const": 1
+    },
+    "look": {
+      "enum": [
+        "bw",
+        "mono"
+      ],
+      "default": "bw",
+      "description": "bw: the black-and-white portfolio's own elements (default). mono: the current Mono site."
+    },
+    "appearance": {
+      "enum": [
+        "dark",
+        "light",
+        "auto"
+      ],
+      "default": "dark",
+      "description": "The portfolio is dark. auto follows the visitor's system setting."
+    },
+    "project": {
+      "type": "object",
+      "required": [
+        "name",
+        "pitch",
+        "notice"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "pitch": {
+          "type": "string",
+          "description": "One plain-English sentence. The first thing a recruiter reads."
+        },
+        "stack": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "notice": {
+          "type": "string",
+          "description": "The honesty line: what is fictional, synthetic, simulated or recorded. **bold** works."
+        },
+        "links": {
+          "type": "object",
+          "properties": {
+            "readme": {
+              "type": "string"
+            },
+            "source": {
+              "type": "string"
+            },
+            "video": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "portfolio": {
+              "type": "string"
+            }
+          }
+        },
+        "nav": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "label",
+              "href"
+            ],
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "href": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "proves": {
+          "type": "string",
+          "description": "The customer-facing skill this demo proves, one line (the portfolio's PROVES fact)."
+        },
+        "facts": {
+          "type": "array",
+          "description": "Extra rows for the facts list",
+          "items": {
+            "type": "object",
+            "required": [
+              "label",
+              "value"
+            ],
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "intro": {
+      "type": "object",
+      "properties": {
+        "eyebrow": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "hint": {
+          "type": "string"
+        }
+      }
+    },
+    "modes": {
+      "type": "object",
+      "properties": {
+        "default": {
+          "enum": [
+            "live",
+            "replay",
+            "sim"
+          ],
+          "description": "Which mode to try first. Falls back automatically."
+        },
+        "live": {
+          "type": "object",
+          "properties": {
+            "stage": {
+              "enum": [
+                "embed",
+                "api",
+                "custom"
+              ],
+              "description": "embed: an app in an iframe. api: a form sent to your endpoint. custom: your own module."
+            },
+            "url": {
+              "type": "string",
+              "description": "embed: the app's URL. custom: the backend address your module uses. REPLACE... means not connected yet."
+            },
+            "endpoint": {
+              "type": "string",
+              "description": "api: where the form is sent (JSON in, JSON out)."
+            },
+            "module": {
+              "type": "string",
+              "description": "custom: path to an ES module exporting mount(element, ctx)."
+            },
+            "method": {
+              "enum": [
+                "POST",
+                "GET"
+              ],
+              "default": "POST"
+            },
+            "headers": {
+              "type": "object",
+              "description": "Non-secret headers only. Never a key."
+            },
+            "extra": {
+              "type": "object",
+              "description": "Fixed fields added to every request."
+            },
+            "health": {
+              "description": "How the page tells a sleeping or broken backend from a working one.",
+              "oneOf": [
+                {
+                  "type": "string",
+                  "description": "A URL that answers when the backend is up (checked with no-cors)."
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "enum": [
+                        "reachable",
+                        "json",
+                        "hf-space"
+                      ],
+                      "description": "reachable: the host answers. json: GET url, read path, compare with expect. hf-space: ask the Hugging Face Hub whether the Space is RUNNING."
+                    },
+                    "url": {
+                      "type": "string"
+                    },
+                    "path": {
+                      "type": "string",
+                      "description": "Dotted path into the JSON, e.g. status"
+                    },
+                    "expect": {
+                      "type": "string",
+                      "default": "ok"
+                    },
+                    "space": {
+                      "type": "string",
+                      "description": "owner/name of the Hugging Face Space (type hf-space)"
+                    },
+                    "timeoutMs": {
+                      "type": "integer",
+                      "default": 5000
+                    }
+                  }
+                }
+              ]
+            },
+            "title": {
+              "type": "string"
+            },
+            "badge": {
+              "type": "string",
+              "default": "Live · no sign-in"
+            },
+            "limits": {
+              "type": "string",
+              "description": "Shown next to the badge, e.g. 'Limited to 50 requests a day'"
+            },
+            "inputName": {
+              "type": "string",
+              "description": "embed: what visitors paste into, e.g. chat"
+            },
+            "wakeMs": {
+              "type": "integer",
+              "default": 45000
+            },
+            "wakeText": {
+              "type": "string"
+            },
+            "downText": {
+              "type": "string"
+            },
+            "timeoutMs": {
+              "type": "integer",
+              "description": "api: per-request timeout before falling back (default 20000)"
+            },
+            "cooldownMs": {
+              "type": "integer",
+              "default": 2500,
+              "description": "api: minimum gap between a visitor's requests"
+            },
+            "autorun": {
+              "type": "boolean",
+              "default": true,
+              "description": "api: clicking an example runs it"
+            },
+            "submitLabel": {
+              "type": "string"
+            },
+            "hint": {
+              "type": "string"
+            },
+            "inputs": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "name"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "type": {
+                    "enum": [
+                      "text",
+                      "textarea",
+                      "number",
+                      "select"
+                    ],
+                    "default": "text"
+                  },
+                  "placeholder": {
+                    "type": "string"
+                  },
+                  "maxLength": {
+                    "type": "integer",
+                    "description": "Input cap; defaults 200 (text) and 500 (textarea)"
+                  },
+                  "rows": {
+                    "type": "integer"
+                  },
+                  "min": {
+                    "type": "number"
+                  },
+                  "max": {
+                    "type": "number"
+                  },
+                  "step": {
+                    "type": "number"
+                  },
+                  "options": {
+                    "type": "array"
+                  },
+                  "value": {},
+                  "required": {
+                    "type": "boolean",
+                    "default": true
+                  }
+                }
+              }
+            },
+            "output": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "type"
+                ],
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "answer",
+                      "text",
+                      "badge",
+                      "metrics",
+                      "citations",
+                      "table",
+                      "list",
+                      "kv",
+                      "json"
+                    ]
+                  },
+                  "from": {
+                    "type": "string",
+                    "description": "Dotted path into the response; empty for the whole response"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "tones": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "enum": [
+                        "good",
+                        "warn",
+                        "bad"
+                      ]
+                    }
+                  },
+                  "columns": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "key": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  },
+                  "collapsed": {
+                    "type": "boolean"
+                  },
+                  "limit": {
+                    "type": "integer"
+                  }
+                }
+              }
+            },
+            "openInNewTab": {
+              "type": "boolean",
+              "default": true
+            },
+            "allow": {
+              "type": "string"
+            },
+            "fullscreen": {
+              "type": "boolean"
+            }
+          }
+        },
+        "replay": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "speed": {
+              "enum": [
+                0.5,
+                1,
+                2
+              ]
+            },
+            "autoplay": {
+              "type": "boolean",
+              "default": true
+            },
+            "recordings": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "output": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "type"
+                ],
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "answer",
+                      "text",
+                      "badge",
+                      "metrics",
+                      "citations",
+                      "table",
+                      "list",
+                      "kv",
+                      "json"
+                    ]
+                  },
+                  "from": {
+                    "type": "string",
+                    "description": "Dotted path into the response; empty for the whole response"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "tones": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "enum": [
+                        "good",
+                        "warn",
+                        "bad"
+                      ]
+                    }
+                  },
+                  "columns": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "key": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  },
+                  "collapsed": {
+                    "type": "boolean"
+                  },
+                  "limit": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "sim": {
+          "type": "object",
+          "required": [
+            "module"
+          ],
+          "properties": {
+            "module": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string",
+              "description": "Mode button text, default Simulation"
+            },
+            "label": {
+              "type": "string",
+              "default": "Simulation · runs in your browser"
+            },
+            "options": {
+              "type": "object"
+            }
+          }
+        }
+      }
+    },
+    "examples": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "label"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "inputs": {
+            "type": "object"
+          },
+          "expect": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string",
+            "description": "embed examples without a prompt: what to do in the app"
+          },
+          "kind": {
+            "enum": [
+              "normal",
+              "break"
+            ],
+            "description": "break shows a 'Try to break it' tag"
+          },
+          "recording": {
+            "type": "string",
+            "description": "Path to a replay JSON, relative to this config"
+          },
+          "scenario": {
+            "type": "string",
+            "description": "Passed to a custom or sim module"
+          },
+          "explain": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 3,
+            "description": "What just happened, in 3 plain sentences"
+          }
+        }
+      }
+    },
+    "how": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "happened": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "label",
+          "href"
+        ],
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "href": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "labels": {
+      "type": "object",
+      "properties": {
+        "examples": {
+          "type": "string"
+        }
+      }
+    },
+    "footer": {
+      "type": "string"
+    },
+    "background": {
+      "enum": [
+        "dither",
+        "none"
+      ],
+      "default": "dither",
+      "description": "The portfolio's dithered background (bw look, dark scheme, WebGL2 only)."
+    },
+    "site": {
+      "type": "object",
+      "description": "The bar, back link and footer. Defaults match the portfolio; hrefs are relative to home.",
+      "properties": {
+        "home": {
+          "type": "string",
+          "default": "https://portfolio.inkandinfra.com/"
+        },
+        "owner": {
+          "type": "string"
+        },
+        "location": {
+          "type": "string"
+        },
+        "nav": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "label",
+              "href"
+            ],
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "href": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "cta": {
+          "oneOf": [
+            {
+              "type": "object",
+              "required": [
+                "label",
+                "href"
+              ],
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "href": {
+                  "type": "string"
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The solid button in the bar (Résumé); null hides it."
+        },
+        "back": {
+          "type": "object",
+          "required": [
+            "label",
+            "href"
+          ],
+          "properties": {
+            "label": {
+              "type": "string"
+            },
+            "href": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}
