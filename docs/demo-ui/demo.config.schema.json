@@ -74,6 +74,10 @@
             },
             "portfolio": {
               "type": "string"
+            },
+            "blog": {
+              "type": "string",
+              "description": "The project's How it works write-up. focus layout shows it as the How it works button."
             }
           }
         },
@@ -693,6 +697,14 @@
           }
         }
       }
+    },
+    "layout": {
+      "enum": [
+        "focus",
+        "detailed"
+      ],
+      "default": "focus",
+      "description": "focus (default): a slim header, the examples in a narrow rail and the demo filling the rest of the screen. How it works, facts and artifacts are left to the blog post and GitHub. detailed: the v1.1 card with every section on the page."
     }
   }
 }

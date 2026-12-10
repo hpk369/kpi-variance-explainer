@@ -155,10 +155,13 @@ def main(path: Path) -> int:
     if not available:
         errors.append("Nothing to show: connect modes.live, add a recording to an example, or add modes.sim.")
 
-    labels = {a.get("label", "").lower() for a in cfg.get("artifacts", [])}
-    missing = [a for a in ARTIFACTS if a.lower() not in labels]
-    if missing:
-        warnings.append(f"Customer artifacts missing from 'artifacts': {', '.join(missing)}.")
+    if cfg.get("layout") == "detailed":
+        labels = {a.get("label", "").lower() for a in cfg.get("artifacts", [])}
+        missing = [a for a in ARTIFACTS if a.lower() not in labels]
+        if missing:
+            warnings.append(f"Customer artifacts missing from 'artifacts': {', '.join(missing)}.")
+    elif not (p.get("links") or {}).get("blog") and not (p.get("links") or {}).get("readme"):
+        warnings.append("No links.blog or links.readme: the How it works button won't show.")
     for link in [*(p.get("links") or {}).values(), *(a.get("href") for a in cfg.get("artifacts", []))]:
         if link and "REPLACE" in str(link):
             warnings.append(f"A link still has a placeholder: {link}")

@@ -43,7 +43,7 @@ export function siteDefaults(site = {}, links = {}) {
     home: site.home || links.portfolio || 'https://portfolio.inkandinfra.com/',
     owner: site.owner || 'Harsh Keshruwala',
     location: site.location ?? 'Windsor, Ontario',
-    nav: site.nav || [{ label: 'Work', href: '#work' }, { label: 'About', href: '#about' }, { label: 'Field notes', href: 'notes.html' }, { label: 'Contact', href: '#contact' }],
+    nav: site.nav || [{ label: 'Work', href: '#work' }, { label: 'About', href: '#about' }, { label: 'Blogs', href: '#notes' }, { label: 'Contact', href: '#contact' }],
     cta: site.cta === null ? null : (site.cta || { label: 'Résumé', href: 'docs/resume.pdf' }),
     back: site.back || { label: '← All projects', href: '#work' },
   };
@@ -90,6 +90,7 @@ export function normalize(raw, base) {
       look: c.look === 'mono' ? 'mono' : 'bw',
       appearance: ['auto', 'light'].includes(c.appearance) ? c.appearance : 'dark',   // the portfolio is dark
       background: c.background === 'none' ? 'none' : 'dither',
+      layout: c.layout === 'detailed' ? 'detailed' : 'focus',   // focus: the demo gets the room
       site: siteDefaults(c.site, p.links),
       base,
       project: { stack: [], links: {}, nav: [], ...p },

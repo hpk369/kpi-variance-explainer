@@ -321,6 +321,58 @@ body.du { margin: 0; min-height: 100svh; background: var(--bg); color: var(--ink
 /* ---------- Footer (portfolio) ---------- */
 .du .foot { border-top: 1px solid var(--line); padding-top: 20px; padding-bottom: 32px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px 24px; font-size: 12px; color: var(--muted); }
 
+/* ---------- Focus layout (default since 1.2): the demo gets the room ----------
+   A slim header (back link, label, status, title, pitch, How it works and Source), a one-line
+   notice, then the examples in a narrow rail beside a stage that fills the rest of the screen.
+   How it works, facts and artifacts live in the blog post and on GitHub. */
+.du .wrap--wide { max-width: 1680px; }
+.du .project--focus { display: flex; flex-direction: column; flex-wrap: nowrap; gap: 16px; margin-top: 24px; margin-bottom: 32px; padding: 20px; }
+.du .du-fhead { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px 32px; flex-wrap: wrap; padding: 4px 4px 0; }
+.du .du-fhead__text { display: flex; flex-direction: column; gap: 10px; min-width: 0; flex: 1 1 520px; }
+.du .du-fhead__row { display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; }
+.du .du-fhead__row .back { margin: 0 8px 0 0; }
+.du .du-fhead h1 { margin: 0; font-size: clamp(28px, 2.6vw, 40px); line-height: 1.05; letter-spacing: -0.045em; font-weight: 700; }
+.du .du-fhead .du-pitch { font-size: 16px; color: var(--ink-2); max-width: 80ch; }
+.du .du-fhead__links { display: flex; gap: 10px; flex-wrap: wrap; }
+.du .du-fnotice { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
+.du .du-fnotice b { color: var(--ink-2); font-weight: 600; }
+.du .du-work { display: grid; grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 16px; align-items: start; }
+.du .du-rail { grid-column: 1; grid-row: 1; gap: 10px; min-width: 0; }
+.du .du-rail .du-ask { padding: 10px 14px; }
+.du .du-rail .du-ask code { font-size: 12.5px; }
+.du .project--focus .du-happened { grid-column: 1; grid-row: 2; padding-top: 6px; border-top: 1px solid var(--line); }
+.du .project--focus .du-happened ol { font-size: 13.5px; line-height: 1.55; }
+.du .project--focus .project__try { grid-column: 2; grid-row: 1 / span 2; padding: 14px; gap: 12px; }
+.du .project--focus .du-stage__body { height: clamp(600px, calc(100svh - 190px), 1100px); min-height: 0; overflow: auto; }
+.du .project--focus .du-stage__body > iframe { min-height: 0; height: 100%; }
+.du .project--focus .du-player { min-height: 100%; }
+.du .project--focus .du-player__steps { max-height: none; }
+
+@media (max-width: 900px) {
+  /* Phones: title, pitch and buttons, the examples as a row you swipe, then the demo straight away.
+     The longer instructions and "What just happened" follow the demo. */
+  .du .wrap--wide { padding: 0 10px; }
+  .du .project.project--focus { padding: 6px; gap: 10px; margin-top: 12px; border-radius: 22px; }
+  .du .du-fhead { padding: 8px 8px 0; gap: 12px; }
+  .du .du-fhead h1 { font-size: 28px; }
+  .du .du-fhead .du-pitch { font-size: 15px; }
+  .du .du-fhead__links .btn { flex: 1 1 auto; min-height: 40px; }
+  .du .du-work { display: flex; flex-direction: column; gap: 10px; }
+  .du .du-work > * { min-width: 0; max-width: 100%; }
+  .du .du-rail { display: contents; }
+  .du .du-rail > .label { order: 1; padding: 0 8px; }
+  .du .du-rail ul { order: 2; flex-direction: row; overflow-x: auto; scroll-snap-type: x mandatory; padding: 0 0 4px; min-width: 0; max-width: 100%; }
+  .du .du-rail li { flex: 0 0 min(78%, 280px); scroll-snap-align: start; display: flex; }
+  .du .du-rail .du-ask { height: 100%; }
+  .du .project--focus .project__try { order: 3; padding: 6px; gap: 6px; border-radius: 16px; }
+  .du .project--focus .du-stage__bar { gap: 6px 8px; padding: 4px 4px 0; }
+  .du .project--focus .du-stage__bar strong { font-size: 14px; }
+  .du .du-rail__intro { order: 4; padding: 0 8px; }
+  .du .du-rail__after { order: 5; padding: 0 8px; }
+  .du .project--focus .du-happened { order: 6; padding: 8px 8px 4px; }
+  .du .project--focus .du-stage__body { height: 76svh; min-height: 480px; }
+}
+
 /* ---------- Phones: title, pitch and examples, then the demo, then the rest ---------- */
 @media (max-width: 900px) {
   .du .bar__links { order: 3; width: 100%; gap: 18px; padding-bottom: 4px; }

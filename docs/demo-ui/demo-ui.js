@@ -1,4 +1,4 @@
-// demo-ui v1.1.0 · builds a whole demo page from demo.config.json, out of the portfolio's own elements.
+// demo-ui v1.2.0 · builds a whole demo page from demo.config.json, out of the portfolio's own elements.
 //
 //   <body data-config="demo.config.json"> <div id="demo"></div>
 //   <script type="module" src="demo-ui/demo-ui.js"></script>
@@ -11,7 +11,7 @@ import { probe } from './lib/probe.js';
 import { Player, recordingLabel } from './lib/replay.js';
 import { embed, api, custom } from './lib/stages.js';
 
-export const VERSION = '1.1.0';
+export const VERSION = '1.2.0';
 const MODE_NAME = { live: 'Live', replay: 'Recorded', sim: 'Simulation' };
 const ACTION = { embed: 'Copy prompt', api: 'Run', custom: 'Run', replay: 'Play recording', sim: 'Run' };
 
@@ -27,16 +27,64 @@ class DemoPage {
     this.token = 0;
   }
 
-  // ---------- page: the portfolio's own elements ----------
-  build() {
-    const { project: p, intro, examples, how, artifacts, site } = this.c;
+  // ---------- focus layout (default): a slim header, examples in a rail, the demo gets the room ----------
+  buildFocus() {
+    const { project: p, intro, examples, site } = this.c;
     const dither = document.documentElement.dataset.look === 'bw' && this.c.background !== 'none';
     document.title = `${p.name} · live demo`;
     const links = p.links || {};
     const home = site.home;
     const ext = { target: '_blank', rel: 'noopener' };
-    const arrow = () => svg('<path d="M7 17L17 7M9 7h8v8"/>', true);
+    this.makeStageParts();
 
+    const asks = h('ul', {}, examples.map((ex) => this.exampleButton(ex)));
+    const howHref = links.blog || links.readme;
+    this.root.replaceChildren();
+    append(this.root, [
+      dither ? h('div', { class: 'bg', 'data-bg': true, 'aria-hidden': 'true' }) : null,
+      h('a', { class: 'skip', href: '#stage' }, 'Skip to the demo'),
+      this.secrets.length ? h('div', { class: 'du-guard', role: 'alert' }, 'This config contains what looks like a key or token, so live mode is off. Keys belong in the backend’s environment, never in the page.') : null,
+      h('header', { class: 'wrap wrap--wide bar' }, h('nav', { class: 'bar__inner', 'aria-label': 'Main' },
+        h('a', { class: 'bar__mark', href: home, 'aria-label': `${site.owner}, home` }, 'hk', h('span', {}, '.')),
+        h('div', { class: 'bar__links' }, site.nav.map((n) => h('a', { href: new URL(n.href, home).href }, n.label))),
+        site.cta ? h('a', { class: 'btn btn--solid btn--small bar__cta', href: new URL(site.cta.href, home).href }, site.cta.label) : null)),
+      h('main', { id: 'main', class: 'wrap wrap--wide' },
+        this.warnings.length ? h('div', { class: 'du-msg du-msg--warn', style: 'margin-top:16px', role: 'status' },
+          h('div', {}, h('b', {}, 'Config check: '), this.warnings.join(' '))) : null,
+        h('article', { class: 'project project--focus' },
+          h('div', { class: 'du-fhead' },
+            h('div', { class: 'du-fhead__text' },
+              h('div', { class: 'du-fhead__row' },
+                h('a', { class: 'back', href: new URL(site.back.href, home).href }, site.back.label),
+                h('span', { class: 'label' }, intro.eyebrow || { live: 'Live demo', replay: 'Replay demo', sim: 'Interactive demo' }[this.c.modes.first] || 'Demo'),
+                this.statusEl),
+              h('h1', { 'data-decrypt': true }, p.name),
+              h('p', { class: 'du-pitch' }, p.pitch),
+              p.notice ? h('p', { class: 'du-fnotice' }, inline(p.notice)) : null),
+            h('div', { class: 'du-fhead__links' },
+              howHref ? h('a', { class: 'btn btn--small', href: howHref, ...(isExternal(howHref) ? ext : {}) }, 'How it works ', arrowSvg()) : null,
+              links.source ? h('a', { class: 'btn btn--small', href: links.source, ...ext }, githubSvg(), ' Source ', arrowSvg()) : null,
+              links.video ? h('a', { class: 'btn btn--small', href: links.video, ...ext }, 'Video ', arrowSvg()) : null)),
+          h('div', { class: 'du-work' },
+            examples.length ? h('aside', { class: 'du-rail asks', 'aria-label': 'Examples' },
+              h('p', { class: 'label' }, this.c.labels.examples || (examples.every((e) => e.prompt) ? 'Questions to try' : 'Try it')),
+              intro.text ? h('p', { class: 'du-hint du-rail__intro' }, inline(intro.text)) : null,
+              asks,
+              intro.hint ? h('p', { class: 'du-hint du-rail__after' }, inline(intro.hint)) : null) : null,
+            h('section', { class: 'project__try', id: 'stage', 'aria-label': 'Demo' },
+              h('div', { class: 'du-stage__bar' }, this.titleEl, this.honestEl, this.metaEl,
+                h('div', { class: 'du-stage__tools' }, this.openEl, this.modesEl)),
+              this.noteEl,
+              this.bodyEl),
+            h('div', { class: 'du-happened' }, h('p', { class: 'label' }, 'What just happened'), this.happenedEl)))),
+      h('footer', { class: 'wrap wrap--wide foot' },
+        h('span', {}, site.owner, site.location ? ` · ${site.location}` : ''),
+        h('span', {}, inline(this.c.footer),
+          dither ? [' · Dither background ported from React Bits · ', link('notices', new URL('THIRD_PARTY_NOTICES.md', import.meta.url).href)] : null))]);
+    this.finishBuild();
+  }
+
+  makeStageParts() {
     this.statusEl = h('span', { class: 'status status--wait' }, 'Starting');
     this.honestEl = h('span', { class: 'du-honest du-status du-status--wait' });
     this.metaEl = h('span', { class: 'du-stage__meta' });
@@ -48,18 +96,44 @@ class DemoPage {
     this.titleEl = h('strong');
     this.exampleEls = new Map();
     this.happenedEl = h('ol');
+  }
 
-    const asks = h('ul', {}, examples.map((ex) => {
-      const btn = h('button', { class: 'du-ask du-ex', type: 'button', 'aria-pressed': 'false', onclick: () => this.pick(ex) },
-        h('span', { class: 'du-ask__label' }, ex.label),
-        ex.prompt ? h('code', {}, ex.prompt) : null,
-        h('span', { class: 'du-ask__row' },
-          ex.expect ? h('span', {}, ex.expect) : null,
-          ex.kind === 'break' ? h('span', { class: 'du-break' }, 'Try to break it') : null,
-          h('span', { class: 'du-ask__action' })));
-      this.exampleEls.set(ex.id, btn);
-      return h('li', {}, btn);
-    }));
+  exampleButton(ex) {
+    const btn = h('button', { class: 'du-ask du-ex', type: 'button', 'aria-pressed': 'false', onclick: () => this.pick(ex) },
+      h('span', { class: 'du-ask__label' }, ex.label),
+      ex.prompt ? h('code', {}, ex.prompt) : null,
+      h('span', { class: 'du-ask__row' },
+        ex.expect ? h('span', {}, ex.expect) : null,
+        ex.kind === 'break' ? h('span', { class: 'du-break' }, 'Try to break it') : null,
+        h('span', { class: 'du-ask__action' })));
+    this.exampleEls.set(ex.id, btn);
+    return h('li', {}, btn);
+  }
+
+  finishBuild() {
+    this.bodyEl.append(this.wakeEl);
+    this.setHappened(null);
+    for (const m of this.c.modes.available) {
+      const name = this.c.modes[m]?.name || MODE_NAME[m];
+      this.modesEl.append(h('button', { class: 'du-btn', type: 'button', 'data-mode': m, 'aria-pressed': 'false', onclick: () => this.start(m, { user: true }) }, name));
+    }
+    if (this.c.modes.available.length < 2) this.modesEl.hidden = true;
+    decorate(this.root);
+  }
+
+  // ---------- detailed layout (v1.1): the full project card ----------
+  build() {
+    if (this.c.layout !== 'detailed') { this.buildFocus(); return; }
+    const { project: p, intro, examples, how, artifacts, site } = this.c;
+    const dither = document.documentElement.dataset.look === 'bw' && this.c.background !== 'none';
+    document.title = `${p.name} · live demo`;
+    const links = p.links || {};
+    const home = site.home;
+    const ext = { target: '_blank', rel: 'noopener' };
+    const arrow = () => svg('<path d="M7 17L17 7M9 7h8v8"/>', true);
+
+    this.makeStageParts();
+    const asks = h('ul', {}, examples.map((ex) => this.exampleButton(ex)));
 
     const facts = [['Proves', p.proves], ['Built with', p.stack.join(' · ')], ...(p.facts || []).map((f) => [f.label, f.value])].filter(([, v]) => v);
     const sourceBtn = links.source ? h('a', { class: 'btn btn--small', href: links.source, ...ext },
@@ -111,20 +185,12 @@ class DemoPage {
         h('span', {}, site.owner, site.location ? ` · ${site.location}` : ''),
         h('span', {}, inline(this.c.footer),
           dither ? [' · Dither background ported from React Bits · ', link('notices', new URL('THIRD_PARTY_NOTICES.md', import.meta.url).href)] : null))]);
-    this.bodyEl.append(this.wakeEl);
-    this.setHappened(null);
-
-    for (const m of this.c.modes.available) {
-      const name = this.c.modes[m]?.name || MODE_NAME[m];
-      this.modesEl.append(h('button', { class: 'du-btn', type: 'button', 'data-mode': m, 'aria-pressed': 'false', onclick: () => this.start(m, { user: true }) }, name));
-    }
-    if (this.c.modes.available.length < 2) this.modesEl.hidden = true;
-    decorate(this.root);
+    this.finishBuild();
   }
 
   setHappened(ex) {
     const lines = (ex && ex.explain && ex.explain.length ? ex.explain : this.c.happened);
-    this.happenedEl.replaceChildren(...(lines.length ? lines : ['Pick an example on the left to see the demo work.']).map((s) => h('li', {}, inline(s))));
+    this.happenedEl.replaceChildren(...(lines.length ? lines : ['Pick an example to see the demo work.']).map((s) => h('li', {}, inline(s))));
   }
 
   note(text, tone, action) {
@@ -325,6 +391,11 @@ function svg(paths, stroke, viewBox = '0 0 24 24') {
 
 // The portfolio's page effects: the dither background and the headline that resolves from
 // scrambled characters once (site.js), so a demo page feels like the rest of the site.
+function arrowSvg() { return svg('<path d="M7 17L17 7M9 7h8v8"/>', true); }
+function githubSvg() {
+  return svg('<path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/>', false, '0 0 16 16');
+}
+
 function decorate(root) {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const bg = root.querySelector('[data-bg]');
