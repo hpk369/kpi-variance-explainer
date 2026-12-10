@@ -90,6 +90,16 @@ def llm(messages: list[dict], **kwargs) -> tuple[Any, str]:
     raise RuntimeError("Every model failed. " + " | ".join(errors))
 
 
+def _model_labels(models: list[str]) -> list[str]:
+    """Model names for "Show your work", marked when the Hugging Face backup answered instead of Databricks."""
+    try:
+        from common import dbx
+
+        return list(dict.fromkeys(dbx.model_label(m) for m in models))
+    except Exception:   # noqa: BLE001 - labels are cosmetic
+        return list(dict.fromkeys(models))
+
+
 DRAFT_TOKENS = (10000, 16000)   # reasoning models spend part of this budget thinking before they write
 
 
@@ -488,7 +498,7 @@ def run(question: str, inject_wrong_number: bool = False, use_vector_search: boo
                              "unmatched": checks[-1]["unmatched"] if checks else [],
                              "retries": max(0, len(checks) - 1), "checked": checks[-1]["checked"] if checks else 0,
                              "attempts": checks},
-            "models": list(dict.fromkeys(state.get("models") or [])),
+            "models": _model_labels(state.get("models") or []),
             "draft_diagnostics": state.get("draft_diag") or [],
             "claim_check": {"enabled": CLAIM_CHECK, "runs": state.get("claims") or [],
                             "passed": bool(state.get("claims")) and not state["claims"][-1]["unsupported"]},

@@ -1,0 +1,37 @@
+# Checks every 6 hours that the live demo still answers. A failed run emails the repo owner (GitHub's default
+# notification for failed scheduled workflows), so an outage is noticed before a visitor finds it.
+name: uptime
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+concurrency: uptime
+jobs:
+  live-demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SPACE: Hpk369/northlake-cib-insights
+      PAGE: https://insights.inkandinfra.com
+    steps:
+      - name: Demo page is up
+        run: curl -fsS -o /dev/null -w "%{http_code}\n" "$PAGE"
+      - name: Space is running
+        run: |
+          stage=$(curl -fsS "https://huggingface.co/api/spaces/$SPACE/runtime" | python3 -c "import json,sys; print(json.load(sys.stdin).get('stage'))")
+          echo "Space stage: $stage"
+          [ "$stage" = "RUNNING" ] || { echo "::error::Space is $stage, not RUNNING"; exit 1; }
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: space/requirements.txt
+      - run: pip install -r space/requirements.txt
+      - name: Agent gives a live, number-checked answer
+        env:
+          DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+          DATABRICKS_WAREHOUSE_ID: ${{ secrets.DATABRICKS_WAREHOUSE_ID }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python scripts/uptime_check.py

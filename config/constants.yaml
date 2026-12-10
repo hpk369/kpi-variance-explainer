@@ -48,6 +48,11 @@ models:                         # bare names; the code adds system.ai. / databri
   verifier: gpt-oss-120b          # claim check: reads the answer against the tool results before it is released
   embedding: gte-large-en
 
+hf_backup:                      # used only if Databricks refuses a model call and the HF_TOKEN secret is set
+  base_url: https://router.huggingface.co/v1
+  models:                       # Databricks name -> the same open model on Hugging Face Inference Providers
+    gpt-oss-120b: openai/gpt-oss-120b
+
 vector_search:
   endpoint: cib_vs_endpoint
   index: cib_demo.gold.doc_chunks_idx
